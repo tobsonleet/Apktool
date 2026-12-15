@@ -375,6 +375,11 @@ public final class ResStringEncoder {
                 // A lone trailing '%' has no conversion to number. Leave it as-is.
                 break;
             }
+            if (str.charAt(j + 1) == '<') {
+                // "%<s" reuses the previous argument and doesn't take one of its own.
+                // Leave it as-is, so the following specifiers keep their numbers.
+                continue;
+            }
             out.append(str, i, ++j).append(++count).append('$');
             i = j;
         }
@@ -409,7 +414,9 @@ public final class ResStringEncoder {
             }
 
             char ch = str.charAt(j++);
-            if (ch == '%') {
+            // "%%" (a literal '%') and "%n" (a line separator) don't consume an argument.
+            // aapt2's VerifyJavaStringFormat skips both as well.
+            if (ch == '%' || ch == 'n') {
                 continue;
             }
             if (ch >= '0' && ch <= '9' && j < len) {
